@@ -1,0 +1,58 @@
+services:
+  sw_team4_jenkins:
+    build:
+      context: .
+      dockerfile: Dockerfile.jenkins
+    container_name: sw_team4_jenkins
+    restart: unless-stopped
+    ports:
+      - "8300:8080"
+      - "8301:50000"
+    volumes:
+      - sw_team4_jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - sw_team4_ci_net
+    depends_on:
+      - sw_team4_sonarqube
+
+  sw_team4_sonarqube:
+    image: sonarqube:community
+    container_name: sw_team4_sonarqube
+    restart: unless-stopped
+    ports:
+      - "8302:9000"
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sw_team4_sonar_db:5432/sonar
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: sonar
+    volumes:
+      - sw_team4_sonar_data:/opt/sonarqube/data
+      - sw_team4_sonar_logs:/opt/sonarqube/logs
+    depends_on:
+      - sw_team4_sonar_db
+    networks:
+      - sw_team4_ci_net
+
+  sw_team4_sonar_db:
+    image: postgres:15
+    container_name: sw_team4_sonar_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: sonar
+      POSTGRES_DB: sonar
+    volumes:
+      - sw_team4_sonar_db_data:/var/lib/postgresql/data
+    networks:
+      - sw_team4_ci_net
+
+volumes:
+  sw_team4_jenkins_home:
+  sw_team4_sonar_data:
+  sw_team4_sonar_logs:
+  sw_team4_sonar_db_data:
+
+networks:
+  sw_team4_ci_net:
+    driver: bridge
